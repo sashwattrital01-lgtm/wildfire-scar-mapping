@@ -1,0 +1,11 @@
+.venv
+.git
+.ai
+.local
+data/raw
+models/prithvi
+reports/charts
+__pycache__
+.pytest_cache
+.ruff_cache
+*.log

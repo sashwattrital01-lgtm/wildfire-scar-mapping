@@ -1,0 +1,35 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "Ember: HLS Burn Scar Mapping"
+version: 0.1.0
+date-released: 2026-12-25
+license: MIT
+type: software
+authors:
+  - name: "Wildfire Scar Mapping Team"
+    email: "wildfire-scar-mapping@users.noreply.github.com"
+repository-artifact: "https://github.com/sashwattrital01-lgtm/wildfire-scar-mapping"
+keywords:
+  - wildfire
+  - burn scar
+  - remote sensing
+  - HLS
+  - NASA
+  - segmentation
+  - U-Net
+references:
+  - type: dataset
+    title: "HLS Burn Scars"
+    authors:
+      - family-names: Phillips
+        given-names: Christopher
+      - family-names: Roy
+        given-names: Sujit
+      - family-names: Ankur
+        given-names: Kumar
+      - family-names: Ramachandran
+        given-names: Rahul
+    year: 2023
+    doi: 10.57967/hf/0956
+    url: "https://huggingface.co/datasets/ibm-nasa-geospatial/hls_burn_scars"
+    license: CC-BY-4.0
