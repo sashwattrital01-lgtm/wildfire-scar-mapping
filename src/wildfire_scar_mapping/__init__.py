@@ -5,6 +5,6 @@ training scripts, Streamlit dashboard and tests. All headline numbers come from
 committed artifacts produced by ``scripts/train_models.py``.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = ["__version__"]

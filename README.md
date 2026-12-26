@@ -10,6 +10,12 @@
 
 ![Ember Streamlit cockpit overview](docs/assets/dashboard.png)
 
+## Compare individual scars
+
+The overview ranks the 48 validation scenes by model disagreement. Change the reference model, inspect near-infrared or true color imagery, or isolate scars covering less than 8% of valid pixels. Each scene shows the original chip, reference mask and both error maps. Missing pixels stay outside the counts. Download the U-Net mask as an unreferenced 128 × 128 PNG (0 clear, 1 burned, 255 missing) and the full comparison as CSV.
+
+At each cutoff, Ember computes the **mean paired difference in scene IoU** and a percentile interval from 3,000 bootstrap draws of whole scenes with replacement. This gives each scene equal weight. The interval assumes independent scenes, which geographic clustering may violate. Comparisons made after adjusting a threshold on validation are exploratory.
+
 ## Measured results (held-out validation)
 
 Dataset: **HLS Burn Scars** (IBM/NASA Geospatial; Phillips et al., 2023; DOI [10.57967/hf/0956](https://doi.org/10.57967/hf/0956); imagery license **CC-BY-4.0**). The public dataset contains 804 curated 512×512 scenes (official split: 540 training, 264 validation). This project commits a deterministic **192-scene** subset: **120** fit scenes and **24** tune scenes from the official training split, plus **48** official validation scenes. The validation labels never enter fitting, checkpoint selection or threshold tuning.
@@ -22,7 +28,7 @@ Dataset: **HLS Burn Scars** (IBM/NASA Geospatial; Phillips et al., 2023; DOI [10
 
 All three models are scored on the same **48 validation scenes** (784,363 valid pixels; 17.06% burn among valid pixels). Missing-mask pixels (`-1`) are excluded from every metric. Pixel IoU pools valid pixels; scene IoU gives each scene one vote. All thresholds and the U-Net checkpoint were chosen on the 24-scene tune split; validation was used only for the final report.
 
-### The honest read
+### Where the models struggle
 
 - **The U-Net's edge over pixel HGB is 0.029 pooled-pixel IoU.** It is justified by better per-scene reliability (mean scene IoU 0.536 vs 0.464; median 0.687 vs 0.439), not by a dramatic pixel-level leap.
 - **Small scars are the failure mode.** The U-Net misses **8 of 48** validation scenes completely (IoU 0.0), and **15 of 48** fall below 0.30 IoU. All 8 zero-IoU scenes have burn fraction below 8%. Among the 31 scenes below 8% burn, 8 score zero; the 17 scenes at or above 8% burn average 0.789 scene IoU.

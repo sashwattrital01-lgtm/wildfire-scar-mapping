@@ -1,10 +1,16 @@
 [theme]
 base = "dark"
 primaryColor = "#ff7a45"
-backgroundColor = "#0a0f1c"
-secondaryBackgroundColor = "#111a2e"
-textColor = "#e9eef7"
-font = "sans serif"
+backgroundColor = "#0e1c1e"
+secondaryBackgroundColor = "#182c2e"
+textColor = "#f1f3ec"
+font = "sans-serif"
+borderColor="#345054"
+baseRadius="6px"
+headingFontSizes=["34px","26px","21px","18px","16px","14px"]
+paddingTop="0.5rem"
+[client]
+toolbarMode="minimal"
 
 [server]
 headless = true

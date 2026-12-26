@@ -17,7 +17,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 VIEWS = [
-    ("Overview", "dashboard.png", "NASA / IBM HLS BURN SCAR SEGMENTATION", True),
+    ("Overview", "dashboard.png", "NASA / IBM HLS BURN SCAR SEGMENTATION", False),
     ("Scene explorer", "scene_explorer.png", "SCENE EXPLORER", True),
     ("Benchmark", "benchmark.png", "BENCHMARK", True),
     ("Method & limits", "method_limits.png", "METHOD & LIMITS", False),
@@ -84,8 +84,8 @@ def main() -> None:
             )
             page.goto(url, wait_until="domcontentloaded")
             page.get_by_text(VIEWS[0][2], exact=True).wait_for(timeout=60_000)
-            page.wait_for_selector(".js-plotly-plot", timeout=60_000)
-            page.wait_for_timeout(2200)
+            page.get_by_text("Export this review", exact=True).wait_for(timeout=60_000)
+            page.get_by_role("button", name="Scene scores · CSV").wait_for(timeout=60_000)
             for view, filename, kicker, needs_plotly in VIEWS:
                 if view != "Overview":
                     page.get_by_text(view, exact=True).first.click()
@@ -93,6 +93,19 @@ def main() -> None:
                     page.wait_for_timeout(2500)
                 if needs_plotly:
                     page.wait_for_selector(".js-plotly-plot", timeout=30_000)
+                image_count = {"Overview": 4, "Scene explorer": 5}.get(view, 0)
+                if image_count:
+                    page.wait_for_function(
+                        """count => {
+                            const images = [...document.querySelectorAll('[data-testid="stImage"] img')];
+                            return images.length >= count &&
+                                images.every(image => image.complete && image.naturalWidth > 0);
+                        }""",
+                        arg=image_count,
+                        timeout=60_000,
+                    )
+                if view != "Method & limits":
+                    page.locator('[data-testid="stDataFrame"]').first.wait_for(timeout=60_000)
                 page.wait_for_timeout(650)
                 exceptions = page.locator('[data-testid="stException"]').count()
                 if exceptions:

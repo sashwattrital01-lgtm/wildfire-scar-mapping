@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.2.0 — 2026-12-26
+
+Compare U-Net masks with HGB or NBR on paired scenes. Inspect differences, isolate small scars, resample whole scenes for uncertainty and export per-scene scores and masks with missing labels.
+
 ## v0.1.0 - 2026-12-25
 
 - First public release of **Ember**, a burn-scar segmentation lab on real NASA/IBM HLS imagery.

@@ -1,6 +1,6 @@
 [project]
 name = "wildfire-scar-mapping"
-version = "0.1.0"
+version = "0.2.0"
 description = "Burn scar segmentation on NASA/IBM Harmonized Landsat-Sentinel imagery: spectral baselines, pixel ML, a compact U-Net, and an explicit Prithvi adapter."
 readme = "README.md"
 requires-python = ">=3.11,<3.12"

@@ -19,12 +19,11 @@ from wildfire_scar_mapping.artifacts import (
 from wildfire_scar_mapping.constants import MISSING
 from wildfire_scar_mapping.metrics import binary_metrics
 from wildfire_scar_mapping.prithvi import prithvi_status
+from wildfire_scar_mapping.review import compare, diagnostic, mask_png, paired_interval
 from wildfire_scar_mapping.spectral import nbr_is_burned, normalized_burn_ratio
 from wildfire_scar_mapping.visuals import (
     composite_rgb,
-    error_overlay,
     nbr_scale_range,
-    overlay_mask,
     truth_overlay,
 )
 
@@ -61,91 +60,15 @@ PROB_COLORSCALE = [
 ]
 
 
-def inject_css() -> None:
-    st.markdown(
-        """
-        <style>
-        :root { --ember:#ff7a45; --cyan:#38c7e8; --ink:#0a0f1c; --panel:#111a2e; }
-        .stApp {
-            background:
-                radial-gradient(1100px 520px at 12% -10%, rgba(255,122,69,.13), transparent 60%),
-                radial-gradient(900px 500px at 95% 0%, rgba(56,199,232,.09), transparent 55%),
-                #0a0f1c;
-        }
-        .block-container { padding-top: 4.2rem; padding-bottom: 3rem; max-width: 1280px; }
-        h1, h2, h3 { letter-spacing: -.02em; }
-        .hero-kicker {
-            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-            font-size: .74rem; letter-spacing: .18em; text-transform: uppercase;
-            color: var(--ember); margin-bottom: .45rem;
-        }
-        .hero-title { font-size: 2.55rem; line-height: 1.02; font-weight: 700; margin: 0; color: #f3f6fc; }
-        .hero-sub { color: #b8c5dd; font-size: 1.02rem; line-height: 1.55; margin-top: .7rem; max-width: 880px; }
-        .hero-rule { height: 1px; margin: 1.25rem 0 1.35rem 0;
-            background: linear-gradient(90deg, rgba(255,122,69,.75), rgba(56,199,232,.28), transparent); }
-        .metric-card {
-            background: linear-gradient(160deg, rgba(21,32,55,.95), rgba(13,21,38,.95));
-            border: 1px solid rgba(132,155,194,.22); border-radius: 14px;
-            padding: 1rem 1.05rem .95rem 1.05rem; min-height: 116px;
-            box-shadow: 0 12px 28px rgba(0,0,0,.18);
-        }
-        .metric-label { color: #9bacc9; font-size: .70rem; letter-spacing: .12em; text-transform: uppercase;
-            font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-        .metric-value { color: #f4f7fd; font-size: 1.9rem; font-weight: 700; line-height: 1.2; margin-top: .28rem; }
-        .metric-note { color: #8fa3c4; font-size: .78rem; margin-top: .18rem; }
-        .metric-card.ember { border-left: 3px solid var(--ember); }
-        .metric-card.cyan { border-left: 3px solid var(--cyan); }
-        .metric-card.gold { border-left: 3px solid #f5c56b; }
-        .metric-card.green { border-left: 3px solid #79d99a; }
-        .panel {
-            background: rgba(17,26,46,.72); border: 1px solid rgba(132,155,194,.18);
-            border-radius: 14px; padding: 1rem 1.1rem; margin-top: .45rem;
-        }
-        .panel h4 { margin: 0 0 .4rem 0; color: #f0f4fc; font-size: .95rem; letter-spacing: .01em; }
-        .panel p, .panel li { color: #b6c4dc; font-size: .9rem; line-height: 1.55; }
-        .callout {
-            border: 1px solid rgba(255,122,69,.35); background: rgba(255,122,69,.08);
-            border-radius: 12px; padding: .9rem 1rem; color: #f2d9cd; font-size: .92rem; line-height: 1.55;
-        }
-        .callout.cyan { border-color: rgba(56,199,232,.34); background: rgba(56,199,232,.07); color: #cfe7f2; }
-        .callout.gold { border-color: rgba(245,197,107,.34); background: rgba(245,197,107,.07); color: #f3e6c4; }
-        .small-muted { color: #8296b8; font-size: .78rem; line-height: 1.5; }
-        .sidebar-brand { font-size: 1.22rem; font-weight: 700; letter-spacing: -.01em; color: #f5f7fc; }
-        .sidebar-kicker { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .66rem;
-            letter-spacing: .15em; color: var(--ember); text-transform: uppercase; margin-top: .2rem; }
-        .stTabs [data-baseweb="tab-list"] { gap: .35rem; }
-        .stTabs [data-baseweb="tab"] { background: rgba(17,26,46,.7); border-radius: 9px; padding: .35rem .75rem; }
-        div[data-testid="stMetricValue"] { color: #f4f7fd; }
-        .stDataFrame { border: 1px solid rgba(132,155,194,.16); border-radius: 10px; }
-        </style>
-        """,
-        unsafe_allow_html=True,
-    )
-
-
 def hero(kicker: str, title: str, subtitle: str) -> None:
-    st.markdown(
-        f"""
-        <div class="hero-kicker">{kicker}</div>
-        <div class="hero-title">{title}</div>
-        <div class="hero-sub">{subtitle}</div>
-        <div class="hero-rule"></div>
-        """,
-        unsafe_allow_html=True,
-    )
+    st.caption(kicker)
+    st.subheader(title)
+    st.write(subtitle)
 
 
 def metric_card(label: str, value: str, note: str = "", tone: str = "ember") -> None:
-    st.markdown(
-        f"""
-        <div class="metric-card {tone}">
-            <div class="metric-label">{label}</div>
-            <div class="metric-value">{value}</div>
-            <div class="metric-note">{note}</div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+    st.metric(label, value)
+    st.caption(note)
 
 
 def style_fig(fig: go.Figure, height: int = 330, legend: bool = True) -> go.Figure:
@@ -281,168 +204,164 @@ def heatmap_figure(
 
 
 def render_overview(bundle: dict) -> None:
-    results = bundle["results"]
-    dataset = results["dataset"]
-    models = results["models"]
-    unet_val = models["unet"]["val"]
-    hgb_val = models["pixel_hgb"]["val"]
-    nbr_val = models["nbr_threshold"]["val"]
-    gain = unet_val["micro_iou"] - nbr_val["micro_iou"]
-
-    hero(
-        "NASA / IBM HLS BURN SCAR SEGMENTATION",
-        "Ember",
-        "A reproducible burn-scar segmentation lab on real Harmonized Landsat–Sentinel imagery. "
-        "Spectral baselines, a pixel gradient-boosting model and a compact U-Net are scored on the "
-        "same held-out scenes, with every threshold tuned before validation is touched.",
+    st.caption("NASA / IBM HLS BURN SCAR SEGMENTATION")
+    names = bundle["val_names"]
+    masks = bundle["val_masks"]
+    left, mid, right = st.columns([1.15, 1.2, 1.25], vertical_alignment="bottom")
+    reference = left.segmented_control(
+        "Compare U-Net with",
+        ["Pixel HGB", "NBR"],
+        default="Pixel HGB",
+        required=True,
+        key="reference",
+        bind="query-params",
     )
-    cols = st.columns(4)
-    with cols[0]:
-        metric_card(
-            "U-Net pixel IoU",
-            f"{unet_val['micro_iou']:.3f}",
-            f"{dataset['val_scenes']} held-out validation scenes",
-            "ember",
-        )
-    with cols[1]:
-        metric_card(
-            "U-Net Dice",
-            f"{unet_val['micro_dice']:.3f}",
-            f"threshold {models['unet']['threshold']:.2f}, tuned on 24 scenes",
-            "cyan",
-        )
-    with cols[2]:
-        metric_card(
-            "U-Net gain over NBR", f"{gain:+.3f}", f"NBR IoU {nbr_val['micro_iou']:.3f}", "green"
-        )
-    with cols[3]:
-        metric_card(
-            "Burn pixels in validation",
-            f"{100 * dataset['val_burn_pixel_fraction']:.1f}%",
-            f"{100 * dataset['val_valid_pixel_fraction']:.1f}% of pixels carry a valid mask",
-            "gold",
-        )
-
-    st.write("")
-    left, right = st.columns([1.25, 1], gap="large")
-    with left:
-        st.markdown("### Model ladder on identical validation pixels")
-        table = model_table(results)
-        fig = go.Figure()
-        for metric_key, label, color in (
-            ("Pixel IoU", "Pixel IoU (burn)", EMBER),
-            ("Dice", "Dice (burn)", CYAN),
-        ):
-            fig.add_bar(
-                y=table["Model"],
-                x=table[metric_key],
-                name=label,
-                orientation="h",
-                marker_color=color,
-                text=[f"{value:.3f}" for value in table[metric_key]],
-                textposition="outside",
-                cliponaxis=False,
-                hovertemplate="%{y}<br>" + label + " %{x:.3f}<extra></extra>",
-            )
-        fig.update_layout(
-            barmode="group", xaxis_title="score (higher is better)", xaxis_range=[0, 1.08]
-        )
-        fig.update_yaxes(autorange="reversed")
-        st.plotly_chart(
-            style_fig(fig, height=300), width="stretch", config={"displayModeBar": False}
-        )
-        st.markdown(
-            f"""
-            <div class="panel">
-              <h4>What the numbers say</h4>
-              <p>The compact U-Net leads on burn-scar pixel IoU ({unet_val["micro_iou"]:.3f}), ahead of pixel
-              HistGradientBoosting ({hgb_val["micro_iou"]:.3f}) and the tuned NBR threshold
-              ({nbr_val["micro_iou"]:.3f}). The honest gap is the point: a spectral index is a strong, cheap
-              baseline, and the learned segmenter earns only the improvement it can reproduce on unseen scenes.</p>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-    with right:
-        st.markdown("### What decision does this support?")
-        st.markdown(
-            """
-            <div class="panel">
-              <h4>Post-fire burn perimeter triage</h4>
-              <p>After a wildfire, rapid burn-severity maps help recovery teams prioritise field assessments,
-              erosion controls and revegetation. A model that works from a single post-fire multispectral chip
-              can turn raw HLS scenes into a first-pass burn mask before an analyst reviews the edge cases.</p>
-              <p><b>This is a research prototype.</b> The chips are curated 512 px scenes around known burn
-              scars, not a deployable fire-monitoring service. Every claim here is pixel-level and measured on
-              the held-out official validation subset.</p>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-        st.markdown(
-            f"""
-            <div class="callout cyan" style="margin-top:.7rem;">
-              <b>Data provenance.</b> {dataset["name"]} (Phillips et al., 2023) ·
-              DOI {dataset["doi"]} · imagery license {dataset["license"]} ·
-              six HLS bands Blue, Green, Red, NIR, SWIR1, SWIR2.
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-    st.write("")
-    st.markdown("### Three validation scenes: best, typical and hardest for the U-Net")
-    scene_rows = pd.DataFrame(models["unet"]["scenes"])
-    order = scene_rows["micro_iou"].sort_values(ascending=True).index.tolist()
-    picks = [order[-1], order[len(order) // 2], order[0]]
-    cols = st.columns(3, gap="medium")
-    for column, index in zip(cols, picks, strict=True):
-        row = models["unet"]["scenes"][index]
-        image = bundle["val_images"][index]
-        rgb = composite_rgb(image, mode="false", gamma=0.85)
-        prediction = bundle["unet_prob"][index] >= float(models["unet"]["threshold"])
-        with column:
-            st.image(rgb, width="stretch")
-            overlay = overlay_mask(rgb, prediction, EMBER, 0.45)
-            st.image(overlay, width="stretch")
-            st.markdown(
-                f"<div class='small-muted'><b>{row['name']}</b><br>"
-                f"U-Net IoU {row['micro_iou']:.3f} · true burn {100 * row['burn_fraction']:.1f}% · "
-                f"predicted {100 * row['predicted_positive_rate']:.1f}%</div>",
-                unsafe_allow_html=True,
-            )
-
-    st.markdown(
-        f"<div class='small-muted' style='margin-top:1.4rem;'>Data split: "
-        f"{dataset['fit_scenes']} fit + {dataset['tune_scenes']} tune official training scenes; "
-        f"{dataset['val_scenes']} official validation scenes held out. Chips resized from 512 to "
-        f"{dataset['chip_size']} px. Test labels never enter fitting or threshold selection.</div>",
-        unsafe_allow_html=True,
+    grouping = mid.selectbox(
+        "Find a scene",
+        [
+            "Most disagreement",
+            "Small scars",
+            "Most missed pixels",
+            "Largest U-Net gain",
+            "Largest U-Net loss",
+            "All scenes",
+        ],
+        key="sort",
+        bind="query-params",
     )
-
-
-def scene_predictions(bundle: dict) -> dict[str, dict]:
-    results = bundle["results"]
-    unet_threshold = float(results["models"]["unet"]["threshold"])
-    nbr_threshold = float(results["models"]["nbr_threshold"]["threshold"])
-    hgb_threshold = float(bundle["pixel_threshold"])
-    return {
-        "nbr_threshold": {
-            "prob": bundle["nbr"],
-            "threshold": nbr_threshold,
-            "prediction": lambda i: nbr_is_burned(bundle["nbr"][i], nbr_threshold),
-        },
-        "pixel_hgb": {
-            "prob": bundle["hgb_prob"],
-            "threshold": hgb_threshold,
-            "prediction": lambda i: bundle["hgb_prob"][i] >= hgb_threshold,
-        },
-        "unet": {
-            "prob": bundle["unet_prob"],
-            "threshold": unet_threshold,
-            "prediction": lambda i: bundle["unet_prob"][i] >= unet_threshold,
-        },
+    cut = right.slider(
+        "U-Net cutoff",
+        0.05,
+        0.95,
+        float(bundle["results"]["models"]["unet"]["threshold"]),
+        0.01,
+        key="cutoff",
+        bind="query-params",
+    )
+    baseline_key = "pixel_hgb" if reference == "Pixel HGB" else "nbr_threshold"
+    ref_cut = float(bundle["results"]["models"][baseline_key]["threshold"])
+    baseline = (
+        (bundle["hgb_prob"] >= ref_cut)
+        if baseline_key == "pixel_hgb"
+        else nbr_is_burned(bundle["nbr"], ref_cut)
+    )
+    pred = bundle["unet_prob"] >= cut
+    audit = compare(masks, pred, baseline, names)
+    if grouping == "Small scars":
+        audit = audit[audit.burn_fraction < 0.08]
+    order = {
+        "Most disagreement": "disagree",
+        "Most missed pixels": "missed",
+        "Largest U-Net gain": "delta",
+        "Largest U-Net loss": "delta",
+        "Small scars": "missed",
+        "All scenes": "scene",
     }
+    audit = audit.sort_values(
+        order[grouping], ascending=grouping in ("Largest U-Net loss", "All scenes"), kind="stable"
+    )
+    if audit.empty:
+        st.info("This selection has no valid scenes.")
+        return
+    choices = audit.scene.tolist()
+    scene_field, mode_field = st.columns([1.65, 1], vertical_alignment="bottom")
+    name = scene_field.selectbox(
+        "Validation scene",
+        choices,
+        key="scene",
+        bind="query-params",
+        format_func=lambda n: (
+            f"{names.index(n) + 1:02d}   /   {n.removeprefix('subsetted_512x512_HLS.').removesuffix('_merged.tif')}"
+        ),
+    )
+    mode = mode_field.segmented_control(
+        "Backdrop", ["False color", "True color"], default="False color", key="mode", required=True
+    )
+    st.session_state["review_scene"] = name
+    st.session_state["review_cut"] = cut
+    index = names.index(name)
+    row = audit.loc[audit.scene == name].iloc[0]
+    mask = masks[index]
+    rgb = composite_rgb(
+        bundle["val_images"][index], mode="false" if mode == "False color" else "true", gamma=0.85
+    )
+    valid = mask != -1
+    contrast = np.where(valid[..., None], rgb, 86).astype("uint8")
+    cards = [
+        (
+            "Satellite",
+            contrast,
+            "NIR · red · green" if mode == "False color" else "Red · green · blue",
+        ),
+        (
+            "Reference mask",
+            truth_overlay(rgb, mask, 0.65),
+            f"{int((mask == 1).sum()):,} burned pixels",
+        ),
+        (
+            f"U-Net   /   {row.iou:.3f} IoU",
+            diagnostic(rgb, mask, pred[index]),
+            f"{int(row.missed):,} missed · {int(row.extra):,} extra",
+        ),
+        (
+            f"{reference}   /   {row.reference_iou:.3f} IoU",
+            diagnostic(rgb, mask, baseline[index]),
+            f"Fixed cutoff {ref_cut:.2f}",
+        ),
+    ]
+    grid = st.grid(columns=4, min_column_width=158, gap="small")
+    for heading, image, caption in cards:
+        with grid.cell():
+            st.markdown(f"**{heading}**")
+            st.image(image, alt=f"{heading} for {name}. {caption}.", width="stretch")
+            st.caption(caption)
+    st.markdown(
+        ":orange[**Orange**] matched burn 　:yellow[**Yellow**] missed burn 　:blue[**Cyan**] extra detection 　:gray[**Gray**] missing label"
+    )
+    st.write(
+        f"The models disagree on **{int(row.disagree):,} of {int(row.valid):,}** labeled pixels in this scene. U-Net’s intersection over union differs by **{row.delta:+.3f}**."
+    )
+    summary, actions = st.columns([1.6, 1], gap="large")
+    with summary:
+        lo, hi = paired_interval(audit.delta)
+        st.subheader(f"Across {len(audit)} scenes")
+        st.write(
+            f"Mean U-Net advantage over {reference} **{audit.delta.mean():+.3f}** · 95% paired bootstrap interval **{lo:+.3f} to {hi:+.3f}**."
+        )
+        st.caption(
+            "Each scene has equal weight. The interval resamples paired scenes 3,000 times and assumes independent scenes. Treat threshold changes as exploratory. Published scores stay fixed under Benchmark."
+        )
+        if grouping == "Small scars":
+            st.caption("Small scars cover less than 8% of labeled pixels.")
+    with actions:
+        st.subheader("Export this review")
+        st.download_button(
+            "U-Net mask · PNG",
+            mask_png(pred[index], mask),
+            f"{name}-unet-{cut:.2f}.png",
+            "image/png",
+            icon=":material/layers:",
+            on_click="ignore",
+        )
+        st.download_button(
+            "Scene scores · CSV",
+            audit.assign(model_cut=cut, reference=reference, reference_cut=ref_cut).to_csv(
+                index=False
+            ),
+            f"ember-{baseline_key}-{cut:.2f}.csv",
+            "text/csv",
+            icon=":material/download:",
+            on_click="ignore",
+        )
+        st.caption(
+            "Mask values are 0 for clear, 1 for burn and 255 for missing. The 128 px chip has no georeferencing."
+        )
+    st.dataframe(
+        audit.round(4),
+        hide_index=True,
+        height=260,
+        alt="Per-scene overlap, missed pixels and excess predictions for the selected group.",
+    )
 
 
 def render_scene_explorer(bundle: dict) -> None:
@@ -459,12 +378,12 @@ def render_scene_explorer(bundle: dict) -> None:
         [float(scene["micro_iou"]) for scene in results["models"]["unet"]["scenes"]]
     )
     median_position = int(np.argsort(scene_scores, kind="stable")[len(scene_scores) // 2])
-    default_scene = names[median_position]
+    default_scene = st.session_state.get("review_scene", names[median_position])
     selected_name = st.selectbox(
         "Validation scene",
         names,
         index=names.index(default_scene),
-        help="Defaults to the median-IoU validation scene so the first view is representative.",
+        help="Starts with the last scene selected in Overview or the median overlap if opened directly.",
     )
     index = names.index(selected_name)
     mask = bundle["val_masks"][index]
@@ -479,7 +398,7 @@ def render_scene_explorer(bundle: dict) -> None:
         "U-Net probability threshold",
         min_value=0.05,
         max_value=0.95,
-        value=float(round(default_threshold, 2)),
+        value=st.session_state.get("review_cut", float(round(default_threshold, 2))),
         step=0.01,
         help="Lower flags more pixels as burned (higher recall, lower precision).",
     )
@@ -526,10 +445,12 @@ def render_scene_explorer(bundle: dict) -> None:
     row1 = st.columns(4, gap="small")
     with row1[0]:
         st.markdown("**True-color RGB**")
-        st.image(rgb_true, width="stretch")
+        st.image(
+            rgb_true, alt="Visible light image of the selected validation scene", width="stretch"
+        )
     with row1[1]:
         st.markdown("**False-color NIR-Red-Green**")
-        st.image(rgb_false, width="stretch")
+        st.image(rgb_false, alt="Near-infrared composite of the same scene", width="stretch")
     with row1[2]:
         st.markdown("**NBR (lower = more burned)**")
         lo, hi = nbr_scale_range(nbr_values)
@@ -537,6 +458,7 @@ def render_scene_explorer(bundle: dict) -> None:
             heatmap_figure(nbr_values, NBR_COLORSCALE, lo, hi, None, 252),
             width="stretch",
             config={"displayModeBar": False},
+            alt="Normalized burn ratio. Lower values indicate likely burns.",
         )
     with row1[3]:
         st.markdown("**U-Net probability**")
@@ -544,19 +466,32 @@ def render_scene_explorer(bundle: dict) -> None:
             heatmap_figure(bundle["unet_prob"][index], PROB_COLORSCALE, 0.0, 1.0, None, 252),
             width="stretch",
             config={"displayModeBar": False},
+            alt="Burn likelihood from the six-band U-Net.",
         )
 
     st.write("")
     row2 = st.columns(3, gap="medium")
     with row2[0]:
         st.markdown("**Ground truth (ember = burn, grey = missing)**")
-        st.image(truth_overlay(rgb_false, mask, 0.5), width="stretch")
+        st.image(
+            truth_overlay(rgb_false, mask, 0.5),
+            alt="Reference burn perimeter with missing labels in gray",
+            width="stretch",
+        )
     with row2[1]:
         st.markdown(f"**U-Net prediction at {threshold:.2f} (ember = predicted burn)**")
-        st.image(overlay_mask(rgb_false, unet_prediction, EMBER, 0.5), width="stretch")
+        st.image(
+            truth_overlay(rgb_false, np.where(valid, unet_prediction, -1), 0.5),
+            alt="Thresholded U-Net burn mask",
+            width="stretch",
+        )
     with row2[2]:
         st.markdown("**Error map: orange = TP, cyan = FP, yellow = FN**")
-        st.image(error_overlay(rgb_false, truth, unet_prediction, 0.58), width="stretch")
+        st.image(
+            diagnostic(rgb_false, mask, unet_prediction),
+            alt="Missed burns in yellow, excess detections in cyan, unscored pixels in gray",
+            width="stretch",
+        )
 
     st.write("")
     left, right = st.columns([1, 1.05], gap="large")
@@ -584,6 +519,7 @@ def render_scene_explorer(bundle: dict) -> None:
             ),
             hide_index=True,
             width="stretch",
+            alt="Pixel overlap, Dice, precision and recall for the selected chip.",
         )
         st.markdown(
             f"<div class='small-muted'>NBR threshold fixed at {results['models']['nbr_threshold']['threshold']:.3f}; "
@@ -621,7 +557,10 @@ def render_scene_explorer(bundle: dict) -> None:
             xaxis_title="probability threshold", yaxis_title="score", yaxis_range=[0, 1.02]
         )
         st.plotly_chart(
-            style_fig(fig, height=280), width="stretch", config={"displayModeBar": False}
+            style_fig(fig, height=280),
+            width="stretch",
+            config={"displayModeBar": False},
+            alt="Changing the cutoff trades off missed and excess burn detections.",
         )
         st.markdown(
             "<div class='small-muted'>A single scene can be kind or hostile; use the Benchmark "
@@ -636,7 +575,7 @@ def render_benchmark(bundle: dict) -> None:
     models = results["models"]
     hero(
         "BENCHMARK",
-        "Three models, one held-out ruler",
+        "How well do the burn masks overlap?",
         "All models are scored on the same 48 official validation scenes with missing pixels masked out. "
         "Thresholds and the U-Net checkpoint were chosen using the tuning split, never validation labels.",
     )
@@ -655,6 +594,7 @@ def render_benchmark(bundle: dict) -> None:
         ),
         hide_index=True,
         width="stretch",
+        alt="Three model scores at cutoffs chosen on the tuning split.",
     )
 
     st.write("")
@@ -675,7 +615,10 @@ def render_benchmark(bundle: dict) -> None:
         fig.update_yaxes(range=[0, 1.12], title="score")
         fig.update_xaxes(title=None)
         st.plotly_chart(
-            style_fig(fig, height=330), width="stretch", config={"displayModeBar": False}
+            style_fig(fig, height=330),
+            width="stretch",
+            config={"displayModeBar": False},
+            alt="U-Net leads pooled IoU and Dice.",
         )
     with right:
         st.markdown("### Per-scene IoU distribution")
@@ -704,7 +647,10 @@ def render_benchmark(bundle: dict) -> None:
         fig.update_layout(showlegend=False, yaxis_range=[0, 1.02], xaxis_title=None)
         fig.update_traces(marker=dict(size=4, opacity=0.55), line=dict(width=1.5))
         st.plotly_chart(
-            style_fig(fig, height=330), width="stretch", config={"displayModeBar": False}
+            style_fig(fig, height=330),
+            width="stretch",
+            config={"displayModeBar": False},
+            alt="Per-scene overlap varies widely for all three models.",
         )
 
     st.write("")
@@ -739,7 +685,10 @@ def render_benchmark(bundle: dict) -> None:
             xaxis_title="probability threshold", yaxis_title="score", yaxis_range=[0, 1.02]
         )
         st.plotly_chart(
-            style_fig(fig, height=315), width="stretch", config={"displayModeBar": False}
+            style_fig(fig, height=315),
+            width="stretch",
+            config={"displayModeBar": False},
+            alt="IoU on 24 tuning chips by cutoff.",
         )
         st.markdown(
             f"<div class='small-muted'>Selected threshold {models['unet']['threshold']:.2f} maximises tune-split pixel IoU "
@@ -785,7 +734,10 @@ def render_benchmark(bundle: dict) -> None:
         fig.update_xaxes(range=[0, upper])
         fig.update_yaxes(range=[0, upper])
         st.plotly_chart(
-            style_fig(fig, height=315), width="stretch", config={"displayModeBar": False}
+            style_fig(fig, height=315),
+            width="stretch",
+            config={"displayModeBar": False},
+            alt="Estimated and annotated burn fraction by chip.",
         )
         st.markdown(
             "<div class='small-muted'>Points above the diagonal over-predict burn area; below under-predict. "
@@ -803,6 +755,7 @@ def render_benchmark(bundle: dict) -> None:
             ),
             hide_index=True,
             width="stretch",
+            alt="Counts of scenes and valid pixels in each split.",
         )
         st.markdown(
             f"<div class='small-muted'>Processed snapshot: {dataset['fit_scenes'] + dataset['tune_scenes'] + dataset['val_scenes']} "
@@ -829,6 +782,7 @@ def render_benchmark(bundle: dict) -> None:
             hide_index=True,
             width="stretch",
             height=310,
+            alt="All 48 scenes ranked by U-Net overlap.",
         )
 
 
@@ -839,9 +793,9 @@ def render_method(bundle: dict) -> None:
     status = prithvi_status()
     hero(
         "METHOD & LIMITS",
-        "What we measured, and what we did not",
-        "A compact, reproducible segmentation study on real HLS chips. The implementation favors "
-        "leakage-safe evaluation and plain failure modes over an inflated claim.",
+        "From six spectral bands to one burn mask",
+        "All three methods see the same HLS scenes. "
+        "The evaluation excludes missing labels and keeps the validation scenes separate.",
     )
     left, right = st.columns([1.15, 1], gap="large")
     with left:
@@ -886,7 +840,7 @@ def render_method(bundle: dict) -> None:
             unsafe_allow_html=True,
         )
     with right:
-        st.markdown("### Prithvi path: honest status")
+        st.markdown("### Prithvi adapter")
         st.markdown(
             f"""
             <div class="callout">
@@ -907,7 +861,7 @@ def render_method(bundle: dict) -> None:
             """
             <div class="panel">
               <ul>
-                <li><b>Single post-fire chip only.</b> No pre-fire scene, weather, terrain, or infrared data.
+                <li><b>Single post-fire chip only.</b> No pre-fire image, weather, terrain or thermal channel.
                 The model cannot distinguish a burn scar from another low-NBR surface with certainty.</li>
                 <li><b>Curated positive scenes.</b> Every 512 px chip was selected around a known burn scar;
                 negative-only landscapes and large cloud/terrain shifts are not represented.</li>
@@ -947,56 +901,21 @@ def render_method(bundle: dict) -> None:
 
 def main() -> None:
     st.set_page_config(
-        page_title="Ember | HLS Burn Scar Lab",
-        layout="wide",
-        initial_sidebar_state="expanded",
+        page_title="Ember | Burn scar mapping", layout="wide", page_icon=":material/layers:"
     )
-    inject_css()
+    st.title("Ember   /   Burn scar mapping")
+    views = ["Overview", "Scene explorer", "Benchmark", "Method & limits"]
+    tabs = st.tabs(views, key="view", on_change="rerun", bind="query-params")
     bundle = get_bundle()
-    dataset = bundle["results"]["dataset"]
-    with st.sidebar:
-        st.markdown(
-            "<div class='sidebar-brand'>Ember</div>"
-            "<div class='sidebar-kicker'>HLS burn scar lab</div>",
-            unsafe_allow_html=True,
-        )
-        st.write("")
-        page = st.radio(
-            "Views",
-            ["Overview", "Scene explorer", "Benchmark", "Method & limits"],
-            label_visibility="collapsed",
-        )
-        st.divider()
-        st.markdown(
-            f"""
-            <div class="small-muted">
-              <b>Real data</b><br>
-              {dataset["name"]}<br>
-              {dataset["fit_scenes"] + dataset["tune_scenes"] + dataset["val_scenes"]} curated scenes ·
-              {dataset["chip_size"]} px · 6 HLS bands<br><br>
-              <b>Held-out ruler</b><br>
-              {dataset["val_scenes"]} official validation scenes<br><br>
-              <b>Source license</b><br>
-              Imagery {dataset["license"]} · Code MIT
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-        st.divider()
-        st.markdown(
-            "<div class='small-muted'>Research prototype. Not for operational fire or "
-            "emergency decisions.</div>",
-            unsafe_allow_html=True,
-        )
-
-    if page == "Overview":
-        render_overview(bundle)
-    elif page == "Scene explorer":
-        render_scene_explorer(bundle)
-    elif page == "Benchmark":
-        render_benchmark(bundle)
-    else:
-        render_method(bundle)
+    for tab, renderer in zip(
+        tabs, [render_overview, render_scene_explorer, render_benchmark, render_method], strict=True
+    ):
+        if tab.open:
+            with tab:
+                renderer(bundle)
+    st.caption(
+        "IBM / NASA HLS Burn Scars · 192 scenes · CC BY 4.0  /  Historical research only. Unsuitable for emergency response."
+    )
 
 
 if __name__ == "__main__":
